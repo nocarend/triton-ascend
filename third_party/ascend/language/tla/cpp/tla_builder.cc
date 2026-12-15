@@ -1505,7 +1505,7 @@ void init_tla_builder(py::module &&m) {
           py::arg("pattern"), py::arg("lanes"))
       .def(
           "create_simd_plt",
-          [](TLABuilder &self, Value &value, int32_t width) -> Value {
+          [](TLABuilder &self, Value &value, int32_t width) -> py::tuple {
             auto &builder = self.getBuilder();
             auto *ctx = builder.getContext();
             auto loc = self.getLastLoc();
@@ -1527,7 +1527,9 @@ void init_tla_builder(py::module &&m) {
             auto op = self.create<hivmave::VFPltOp>(maskTy, indexTy, shape);
             op->setAttr("functionType",
                         hivmave::FunctionDistTypeAttr::get(ctx, *pbEnum));
-            return op.getRes();
+            Value remaining = self.create<arith::IndexCastOp>(
+                loc, builder.getI32Type(), op.getNewTrueShape());
+            return py::make_tuple(op.getRes(), remaining);
           },
           py::arg("value"), py::arg("width"))
       .def(

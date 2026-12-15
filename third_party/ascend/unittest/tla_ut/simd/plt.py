@@ -1,8 +1,9 @@
 """TLA 3-in-1 test: plt (native dynamic prefix predicate, ave.hir.plt).
 
 plt(value) maps to a single ave.hir.plt: lanes [0, value) are true and the
-rest false.  N is a runtime scalar argument; values cover the empty prefix,
-a partial chunk, the full chunk and a value past the chunk.
+rest false.  It returns (mask, value - 64) with the second result as a scalar
+int32.  N is a runtime scalar argument; values cover the empty prefix, a
+partial chunk, the full chunk and a value past the chunk.
 
 Stages: ir (offline HIVM), compile (kernel artifacts), run (numerics).
 Rows: value=0 (all false), 20 (partial), 64 (all true), 65 (past the chunk).
@@ -34,7 +35,7 @@ def plt_test(O, N):
     with tla.scope.simd():
         ones = tla.simd.vdup(1, tl.uint32)
         zeros = tla.simd.vdup(0, tl.uint32)
-        mask = tla.simd.plt(N)
+        mask, _ = tla.simd.plt(N)
         tla.simd.vsts(o[0], tla.simd.vsel(mask, ones, zeros))
     tla.store_ub_to_gm(o, tla.view(O, (SHAPE["lanes"], )))
 

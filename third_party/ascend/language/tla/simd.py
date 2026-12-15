@@ -2594,7 +2594,7 @@ def tail_mask(value, width: tl.constexpr = 32, _semantic=None) -> vector:
 
 
 @builtin
-def plt(value, width: tl.constexpr = 32, _semantic=None) -> vector:
+def plt(value, width: tl.constexpr = 32, _semantic=None) -> tuple[vector, tensor]:
     """
     Dynamic prefix predicate (``ave.hir.plt``): lanes ``[0, value)`` are true,
     the rest false.  Unlike :func:`tail_mask`, this is the native single
@@ -2605,6 +2605,8 @@ def plt(value, width: tl.constexpr = 32, _semantic=None) -> vector:
         tensor
     :param width: element width (8/16/32) of the guarded register; the
         predicate has ``2048 // width`` lanes
+    :return: ``(mask, new_shape)`` where ``mask`` is the predicate and
+        ``new_shape`` is ``value - 2048 // width`` as a scalar int32
     """
     width = _unwrap_if_constexpr(width)
     if type(width) is not int or width not in (8, 16, 32):
@@ -2621,8 +2623,13 @@ def plt(value, width: tl.constexpr = 32, _semantic=None) -> vector:
             )
         value_handle = _semantic.builder.create_simd_scalar_int("i32", int(value))
     lanes = 2048 // int(width)
-    mask_handle = _semantic.builder.create_simd_plt(value_handle, int(width))
-    return vector(mask_handle, vector_type(lanes, tl.int1))
+    mask_handle, next_handle = _semantic.builder.create_simd_plt(
+        value_handle, int(width)
+    )
+    return (
+        vector(mask_handle, vector_type(lanes, tl.int1)),
+        tensor(next_handle, tl.int32),
+    )
 
 
 @builtin
