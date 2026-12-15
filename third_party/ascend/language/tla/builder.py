@@ -127,6 +127,7 @@ def setup_unified_builder(main_builder, ascend_builder):
         'create_simd_vselr',
         'create_simd_group_reduce',
         'create_simd_pge',
+        'create_simd_plt',
         'create_simd_vsel',
         'create_simd_vintlv',
         'create_simd_vdintlv',

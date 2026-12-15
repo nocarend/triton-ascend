@@ -1504,6 +1504,33 @@ void init_tla_builder(py::module &&m) {
           },
           py::arg("pattern"), py::arg("lanes"))
       .def(
+          "create_simd_plt",
+          [](TLABuilder &self, Value &value, int32_t width) -> Value {
+            auto &builder = self.getBuilder();
+            auto *ctx = builder.getContext();
+            auto loc = self.getLastLoc();
+            if (width != 8 && width != 16 && width != 32) {
+              throw std::invalid_argument("invalid plt element width");
+            }
+            auto maskTy =
+                VectorType::get({2048 / width}, IntegerType::get(ctx, 1));
+            auto indexTy = builder.getIndexType();
+            Value shape = value;
+            if (!shape.getType().isIndex()) {
+              shape = builder.create<arith::IndexCastOp>(loc, indexTy, shape);
+            }
+            auto pbEnum = hivmave::symbolizeFunctionDistType(
+                "pb" + std::to_string(width));
+            if (!pbEnum) {
+              throw std::invalid_argument("invalid plt predicate density");
+            }
+            auto op = self.create<hivmave::VFPltOp>(maskTy, indexTy, shape);
+            op->setAttr("functionType",
+                        hivmave::FunctionDistTypeAttr::get(ctx, *pbEnum));
+            return op.getRes();
+          },
+          py::arg("value"), py::arg("width"))
+      .def(
           "create_simd_vsel",
           [](TLABuilder &self, Value &mask, Value &trueVal,
              Value &falseVal) -> Value {

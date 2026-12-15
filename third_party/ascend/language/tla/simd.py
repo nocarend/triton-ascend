@@ -2594,6 +2594,38 @@ def tail_mask(value, width: tl.constexpr = 32, _semantic=None) -> vector:
 
 
 @builtin
+def plt(value, width: tl.constexpr = 32, _semantic=None) -> vector:
+    """
+    Dynamic prefix predicate (``ave.hir.plt``): lanes ``[0, value)`` are true,
+    the rest false.  Unlike :func:`tail_mask`, this is the native single
+    predicate-generation instruction and the only call the AVE emitter maps a
+    dynamic tail mask to.
+
+    :param value: number of leading true lanes; Python int or scalar int32
+        tensor
+    :param width: element width (8/16/32) of the guarded register; the
+        predicate has ``2048 // width`` lanes
+    """
+    width = _unwrap_if_constexpr(width)
+    if type(width) is not int or width not in (8, 16, 32):
+        raise ValueError(f"plt width must be 8, 16 or 32, got {width!r}")
+    value = _unwrap_if_constexpr(value)
+    if isinstance(value, tensor):
+        if value.type.is_block() or value.dtype != tl.int32:
+            raise TypeError("plt value must be a scalar int32")
+        value_handle = value.handle
+    else:
+        if type(value) is not int or not -(2 ** 31) <= value < 2 ** 31:
+            raise ValueError(
+                "plt value must be a compile-time int32 or scalar int32 tensor"
+            )
+        value_handle = _semantic.builder.create_simd_scalar_int("i32", int(value))
+    lanes = 2048 // int(width)
+    mask_handle = _semantic.builder.create_simd_plt(value_handle, int(width))
+    return vector(mask_handle, vector_type(lanes, tl.int1))
+
+
+@builtin
 def vmull(src0: vector, src1: vector, mask: vector = None, _semantic=None) -> tuple[vector, vector]:
     """
     Widening multiply (``ave.hir.mull``): the full-precision product
