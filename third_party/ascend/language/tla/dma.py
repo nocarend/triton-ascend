@@ -416,10 +416,10 @@ def _ub_pair(src, dst, name):
     if src.dtype != dst.dtype:
         raise TypeError(f"{name} requires matching element types")
     if src.dtype.name not in {
-            "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "fp16", "bf16", "fp32", "fp8e4nv",
-            "fp8e5"
+            "int1", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "fp16", "bf16", "fp32",
+            "fp8e4nv", "fp8e5"
     }:
-        raise TypeError(f"{name} requires a supported byte-addressable integer or floating-point type")
+        raise TypeError(f"{name} requires a supported integer, floating-point, or int1 type")
     if len(src.shape) != len(dst.shape):
         raise ValueError(f"{name} requires matching ranks")
 
@@ -436,6 +436,8 @@ def copy_ub_to_ub(src, dst, *, _semantic=None):
 
     Emits one ``hivm.hir.copy``; returns None and updates ``dst`` in place.
     Both operands must have matching rank, logical shape and element type.
+    Predicate (``int1``) buffers are accepted alongside byte-addressable
+    integer and floating-point buffers.
     Strided subviews and nonzero/runtime offsets are passed through unchanged.
     Dynamic extents must agree at runtime; no runtime checks are inserted.
     Call in a Vector scope outside a SIMD VF. Accesses must remain in bounds

@@ -39,6 +39,21 @@ def test_copy_ir(dtype, dynamic):
 
 
 @tla.jit
+def ub_copy_i1():
+    with tla.scope.vector():
+        source = tla.alloc((2, 16), tl.int1)
+        dest = tla.alloc((2, 16), tl.int1)
+        tla.copy_ub_to_ub(source, dest)
+
+
+def test_copy_i1_ir():
+    module, ctx = compile_offline(ub_copy_i1, {}, {})
+    text = str(module)
+    assert text.count("hivm.hir.copy") == 1
+    assert lower_offline(module, ctx).verify()
+
+
+@tla.jit
 def invalid_copy(X, CASE: tl.constexpr):
     with tla.scope.vector():
         source = tla.alloc((8, 16), tl.float32)
